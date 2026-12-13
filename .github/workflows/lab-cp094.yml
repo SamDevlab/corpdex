@@ -1,0 +1,42 @@
+name: Lab Swiss legal forms
+on:
+  push:
+    branches: [lab/cp094-swiss-forms]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5154c54ea4e7e6f7c56f6bdf18db0c1a447d03e4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git rev-parse HEAD
+      - run: npm ci
+      - name: Reproduce original behavior with new tests
+        if: matrix.node == 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin eb9abd93507a681d3638864e5f3f706ff7d243e3
+          git checkout --detach eb9abd93507a681d3638864e5f3f706ff7d243e3
+          set +e
+          npm test -- test/ch-legal-forms.test.ts > "$RUNNER_TEMP/baseline.log" 2>&1
+          result=$?
+          set -e
+          tail -n 30 "$RUNNER_TEMP/baseline.log"
+          test "$result" -eq 1
+          grep -E '32 failed.*3 passed' "$RUNNER_TEMP/baseline.log"
+          git checkout --detach 5154c54ea4e7e6f7c56f6bdf18db0c1a447d03e4
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
