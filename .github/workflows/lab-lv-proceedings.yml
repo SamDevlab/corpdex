@@ -1,0 +1,42 @@
+name: Lab Latvian proceedings qualification
+on:
+  push:
+    branches: [lab/cp102-lv-proceedings]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 956c0d218352875ac84444aeff293a54a9010d26
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git rev-parse HEAD
+      - run: npm ci
+      - name: Confirm regression on original adapter
+        if: matrix.node == 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 6f0638d998f867cd4dd145c8245634b9f5bf6bd9
+          git checkout --detach 6f0638d998f867cd4dd145c8245634b9f5bf6bd9
+          set +e
+          npm test -- test/new-registers.test.ts > "$RUNNER_TEMP/baseline.log" 2>&1
+          result=$?
+          set -e
+          tail -n 40 "$RUNNER_TEMP/baseline.log"
+          test "$result" -eq 1
+          grep -E '6 failed' "$RUNNER_TEMP/baseline.log"
+          git checkout --detach 956c0d218352875ac84444aeff293a54a9010d26
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
