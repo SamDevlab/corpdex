@@ -95,7 +95,7 @@ describe("PL – KRS", () => {
 
   it("detects liquidation and deletion", async () => {
     const liq = structuredClone(fx.krs);
-    liq.odpis.dane.dzial6 = { likwidacja: {} } as never;
+    liq.odpis.dane.dzial6 = { likwidacja: [{ otwarcieLikwidacji: "Example resolution" }] } as never;
     expect((await lookup("PL", "123456", opts({ [`${API}?rejestr=P`]: { body: liq } })))?.status).toBe("in-liquidation");
     const del = structuredClone(fx.krs);
     (del.odpis.naglowekA as Record<string, string>).dataWykresleniaZRejestruPrzedsiebiorcow = "01.01.2024";
