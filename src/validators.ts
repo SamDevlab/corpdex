@@ -117,6 +117,16 @@ export function isValidPtNipc(id: string): boolean {
   return (r < 2 ? 0 : 11 - r) === d[8];
 }
 
+/**
+ * Italian partita IVA: 11 digits, Luhn check digit.
+ * Ministry of Finance decree 23 December 1976, no. 13813, art. 9:
+ * https://def.finanze.it/DocTribFrontend/executePrintArticolo.do?codiceOrdinamento=200000900000000&id=%7B9BCC7F03-1710-4C43-8F59-C157797D746E%7D&idAttoNormativo=%7B8D93A450-E5FE-47FC-A6F0-F938769051BF%7D
+ * Format and arithmetic only; this does not verify registration.
+ */
+export function isValidItVat(id: string): boolean {
+  return id.length === 11 && /^[0-9]{11}$/.test(id) && id !== "00000000000" && isValidLuhn(id);
+}
+
 /** Legal Entity Identifier (ISO 17442): 20 characters, ISO 7064 MOD 97-10, remainder 1. */
 export function isValidLei(id: string): boolean {
   if (!/^[0-9A-Z]{18}\d{2}$/.test(id)) return false;

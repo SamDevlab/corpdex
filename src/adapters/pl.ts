@@ -20,16 +20,35 @@ interface KrsExtract {
           adresStronyInternetowej?: string;
         };
       };
-      dzial6?: Record<string, unknown>;
+      dzial6?: {
+        likwidacja?: { otwarcieLikwidacji?: string; zakonczenieLikwidacji?: string }[];
+        postepowanieUpadlosciowe?: {
+          informacjaOOgloszeniuUpadlosci?: { organWydajacy?: string; data?: string; sygnatura?: string };
+          opisZakonczeniaProcesuUpadlosci?: { dataZakonczeniaPostepowania?: string; opisSposobuZakonczeniaPostepowania?: string };
+        }[];
+      };
     };
   };
 }
 
+const nonBlank = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
+
 function statusOf(x: KrsExtract): CompanyStatus {
   // A header field starting with "dataWykreslenia" means the entity was struck off.
   if (Object.keys(x.odpis.naglowekA).some((k) => k.startsWith("dataWykreslenia") && x.odpis.naglowekA[k])) return "inactive";
-  const d6 = x.odpis.dane.dzial6 ?? {};
-  if (Object.keys(d6).some((k) => /likwidac|upadlo/i.test(k))) return "in-liquidation";
+  // Current extract, section 6: https://prs.ms.gov.pl/krs/openApi
+  // The public API returns arrays of proceedings, not mere status flags.
+  const d6 = x.odpis.dane.dzial6;
+  if (Array.isArray(d6?.likwidacja) && d6.likwidacja.some((p) => nonBlank(p?.otwarcieLikwidacji) && !nonBlank(p?.zakonczenieLikwidacji))) {
+    return "in-liquidation";
+  }
+  if (Array.isArray(d6?.postepowanieUpadlosciowe) && d6.postepowanieUpadlosciowe.some((p) => {
+    const opening = p?.informacjaOOgloszeniuUpadlosci;
+    const closing = p?.opisZakonczeniaProcesuUpadlosci;
+    const declared = nonBlank(opening?.organWydajacy) || nonBlank(opening?.data) || nonBlank(opening?.sygnatura);
+    const completed = nonBlank(closing?.dataZakonczeniaPostepowania) || nonBlank(closing?.opisSposobuZakonczeniaPostepowania);
+    return declared && !completed;
+  })) return "in-liquidation";
   return "active";
 }
 
