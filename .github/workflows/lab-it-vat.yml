@@ -1,0 +1,27 @@
+name: Lab Italian VAT qualification
+on:
+  push:
+    branches: [lab/cp100-it-vat]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 04d683d3625f3b82cdf96dd489610ba5382df066
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git rev-parse HEAD
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
