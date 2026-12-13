@@ -1,0 +1,42 @@
+name: Lab KRS status qualification
+on:
+  push:
+    branches: [lab/cp094-krs-qualification]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f98188e367b641bf1ccedc80eb2c670f92e36bdc
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git rev-parse HEAD
+      - run: npm ci
+      - name: Reproduce baseline failures
+        if: matrix.node == 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 4be1a6993b15ebb3b5f48f344fc73310cd7f9217
+          git checkout --detach 4be1a6993b15ebb3b5f48f344fc73310cd7f9217
+          set +e
+          npm test -- test/pl-proceedings.test.ts > "$RUNNER_TEMP/baseline.log" 2>&1
+          result=$?
+          set -e
+          tail -n 35 "$RUNNER_TEMP/baseline.log"
+          test "$result" -eq 1
+          grep -E '7 failed.*8 passed' "$RUNNER_TEMP/baseline.log"
+          git checkout --detach f98188e367b641bf1ccedc80eb2c670f92e36bdc
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
