@@ -17,6 +17,12 @@ const cases: [string, unknown, string][] = [
   ["empty records", { likwidacja: [{}], postepowanieUpadlosciowe: [{}] }, "active"],
   ["null fields", { likwidacja: null, postepowanieUpadlosciowe: null }, "active"],
   ["liquidation opening", { likwidacja: [opening] }, "in-liquidation"],
+  ["ended liquidation", { likwidacja: [{ ...opening, zakonczenieLikwidacji: "Example cancellation resolution" }] }, "active"],
+  ["ended and open liquidations", { likwidacja: [
+    { ...opening, zakonczenieLikwidacji: "Example cancellation resolution" },
+    opening,
+  ] }, "in-liquidation"],
+  ["blank liquidation ending", { likwidacja: [{ ...opening, zakonczenieLikwidacji: " " }] }, "in-liquidation"],
   ["ongoing bankruptcy", { postepowanieUpadlosciowe: [bankruptcy] }, "in-liquidation"],
   ["bankruptcy without closing field", { postepowanieUpadlosciowe: [
     { informacjaOOgloszeniuUpadlosci: bankruptcy.informacjaOOgloszeniuUpadlosci },

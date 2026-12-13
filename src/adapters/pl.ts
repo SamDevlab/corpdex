@@ -21,7 +21,7 @@ interface KrsExtract {
         };
       };
       dzial6?: {
-        likwidacja?: { otwarcieLikwidacji?: string }[];
+        likwidacja?: { otwarcieLikwidacji?: string; zakonczenieLikwidacji?: string }[];
         postepowanieUpadlosciowe?: {
           informacjaOOgloszeniuUpadlosci?: { organWydajacy?: string; data?: string; sygnatura?: string };
           opisZakonczeniaProcesuUpadlosci?: { dataZakonczeniaPostepowania?: string; opisSposobuZakonczeniaPostepowania?: string };
@@ -39,7 +39,7 @@ function statusOf(x: KrsExtract): CompanyStatus {
   // Current extract, section 6: https://prs.ms.gov.pl/krs/openApi
   // The public API returns arrays of proceedings, not mere status flags.
   const d6 = x.odpis.dane.dzial6;
-  if (Array.isArray(d6?.likwidacja) && d6.likwidacja.some((p) => nonBlank(p?.otwarcieLikwidacji))) {
+  if (Array.isArray(d6?.likwidacja) && d6.likwidacja.some((p) => nonBlank(p?.otwarcieLikwidacji) && !nonBlank(p?.zakonczenieLikwidacji))) {
     return "in-liquidation";
   }
   if (Array.isArray(d6?.postepowanieUpadlosciowe) && d6.postepowanieUpadlosciowe.some((p) => {
