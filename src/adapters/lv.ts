@@ -65,25 +65,35 @@ function hasProceeding(response: ProceedingResponse | null, field: string, value
   return rows.every((row) => row?.[field] === value) ? true : null;
 }
 
-async function lookupStatus(r: UrRecord, id: string, http: Http): Promise<CompanyStatus> {
-  if (statusOf(r) === "inactive") return "inactive";
+/** Optional enrichment must never discard a successfully retrieved main register record. */
+async function checkProceeding(http: Http, request: string, field: string, value: string): Promise<boolean> {
+  try {
+    return hasProceeding(await http<ProceedingResponse>(request), field, value) === true;
+  } catch {
+    return false;
+  }
+}
 
-  const liquidation = await http<ProceedingResponse>(`${API}?${new URLSearchParams({
+async function lookupStatus(r: UrRecord, id: string, http: Http): Promise<CompanyStatus> {
+  const base = statusOf(r);
+  if (base === "inactive") return base;
+
+  const liquidationUrl = `${API}?${new URLSearchParams({
     resource_id: LIQUIDATIONS,
     filters: JSON.stringify({ legal_entity_registration_number: Number(id), liquidation_type: "LIQUIDATION" }),
     fields: "liquidation_type",
     limit: "1",
-  })}`);
-  const liquidating = hasProceeding(liquidation, "liquidation_type", "LIQUIDATION");
-  if (liquidating) return "in-liquidation";
+  })}`;
 
   // The JSON filter for null dates does not match open proceedings on this portal.
   // Use a numeric identifier only; no user-supplied SQL fragments.
   const sql = `SELECT proceeding_form FROM "${INSOLVENCIES}" WHERE debtor_registration_number = ${Number(id)} AND proceeding_form = 'INSOLVENCY' AND proceeding_started_on IS NOT NULL AND proceeding_ended_on IS NULL LIMIT 1`;
-  const insolvency = await http<ProceedingResponse>(`${API}_sql?${new URLSearchParams({ sql })}`);
-  const insolvent = hasProceeding(insolvency, "proceeding_form", "INSOLVENCY");
-  if (insolvent) return "in-liquidation";
-  return liquidating === false && insolvent === false ? "active" : "unknown";
+  const insolvencyUrl = `${API}_sql?${new URLSearchParams({ sql })}`;
+  const [liquidating, insolvent] = await Promise.all([
+    checkProceeding(http, liquidationUrl, "liquidation_type", "LIQUIDATION"),
+    checkProceeding(http, insolvencyUrl, "proceeding_form", "INSOLVENCY"),
+  ]);
+  return liquidating || insolvent ? "in-liquidation" : base;
 }
 
 export const lv: Adapter = {
