@@ -97,7 +97,7 @@ describe("LV – Register of Enterprises", () => {
     [null],
     [{ success: false }],
     [{ success: true, result: {} }],
-    [{ success: true, result: { records: [{ liquidation_type: "ACTIVITY_TERMINATED" }] } } }],
+    [{ success: true, result: { records: [{ liquidation_type: "ACTIVITY_TERMINATED" }] } }],
   ])("does not report active on an invalid liquidation response %j", async (body) => {
     const f = fakeFetch({ [API]: { body: fx.urLatvia }, [LIQ]: { body }, [SQL]: { body: empty } });
     expect((await lookup("LV", "49999999994", { fetch: f, now: NOW }))?.status).toBe("unknown");
