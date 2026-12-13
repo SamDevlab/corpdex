@@ -13,8 +13,15 @@ import { isValidChUid } from "../validators.js";
 const API = "https://www.uid-wse.admin.ch/V5.0/PublicServices.svc";
 const ACTION = "http://www.uid.admin.ch/xmlns/uid-wse/IPublicServices/";
 
-/** eCH-0097 legal form codes, the common ones. Others are shown as their code. */
+/** eCH-0097 v5.0, section 3.7 (pp. 12–13), matching the SOAP /5 namespace.
+ * https://www.ech.ch/de/ech/ech-0097/5.0
+ * Unknown codes are retained verbatim; two-digit codes are broad categories.
+ */
 const LEGAL_FORMS: Record<string, string> = {
+  "01": "Private-law forms used in the commercial register",
+  "02": "Public-law forms not used in the commercial register",
+  "03": "Other forms not used in the commercial register",
+  "04": "Foreign enterprises",
   "0101": "Sole proprietorship (Einzelunternehmen)",
   "0103": "General partnership (Kollektivgesellschaft)",
   "0104": "Limited partnership (Kommanditgesellschaft)",
@@ -24,6 +31,34 @@ const LEGAL_FORMS: Record<string, string> = {
   "0108": "Cooperative (Genossenschaft)",
   "0109": "Association (Verein)",
   "0110": "Foundation (Stiftung)",
+  "0111": "Registered branch of a foreign enterprise",
+  "0113": "Special legal form",
+  "0114": "Limited partnership for collective investment",
+  "0115": "Investment company with variable capital (SICAV)",
+  "0116": "Investment company with fixed capital (SICAF)",
+  "0117": "Public-law institution",
+  "0118": "Non-commercial power of attorney",
+  "0119": "Head of an undivided ownership community (Chef d’indivision)",
+  "0151": "Registered Swiss branch",
+  "0220": "Federal administration",
+  "0221": "Cantonal administration",
+  "0222": "District administration",
+  "0223": "Municipal administration",
+  "0224": "Public-law corporation (administration)",
+  "0230": "Federal enterprise",
+  "0231": "Cantonal enterprise",
+  "0232": "District enterprise",
+  "0233": "Municipal enterprise",
+  "0234": "Public-law corporation (enterprise)",
+  "0302": "Simple partnership",
+  "0312": "Unregistered branch of a foreign enterprise",
+  "0327": "Foreign public enterprise",
+  "0328": "Foreign public administration",
+  "0329": "International organization",
+  "0355": "Other cooperatives",
+  "0361": "Trust",
+  "0362": "Fund",
+  "0441": "Foreign enterprise",
 };
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
